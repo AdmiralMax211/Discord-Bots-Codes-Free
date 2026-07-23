@@ -21,48 +21,48 @@ const syncDb = () => fs.writeFileSync(FILE, JSON.stringify(db, null, 4));
 const cmds = [
     new SlashCommandBuilder()
         .setName('kick')
-        .setDescription('jo kickt wen')
-        .addUserOption(o => o.setName('user').setDescription('wer fliegt').setRequired(true))
-        .addStringOption(o => o.setName('reason').setDescription('warum')),
+        .setDescription('Kicks a user from the server')
+        .addUserOption(o => o.setName('user').setDescription('User to kick').setRequired(true))
+        .addStringOption(o => o.setName('reason').setDescription('Reason for kick')),
 
     new SlashCommandBuilder()
         .setName('ban')
-        .setDescription('bannt jemanden weg')
-        .addUserOption(o => o.setName('user').setDescription('wer geht perma').setRequired(true))
-        .addStringOption(o => o.setName('reason').setDescription('warum')),
+        .setDescription('Bans a user permanently')
+        .addUserOption(o => o.setName('user').setDescription('User to ban').setRequired(true))
+        .addStringOption(o => o.setName('reason').setDescription('Reason for ban')),
 
     new SlashCommandBuilder()
         .setName('unban')
-        .setDescription('entbannen per id')
-        .addStringOption(o => o.setName('id').setDescription('die discord id').setRequired(true)),
+        .setDescription('Unbans a user via ID')
+        .addStringOption(o => o.setName('id').setDescription('The discord user ID').setRequired(true)),
 
     new SlashCommandBuilder()
         .setName('timeout')
-        .setDescription('mute für zeit x')
-        .addUserOption(o => o.setName('user').setDescription('wer').setRequired(true))
-        .addIntegerOption(o => o.setName('min').setDescription('minuten').setRequired(true))
-        .addStringOption(o => o.setName('reason').setDescription('warum')),
+        .setDescription('Mutes a user for a specific time')
+        .addUserOption(o => o.setName('user').setDescription('User to mute').setRequired(true))
+        .addIntegerOption(o => o.setName('min').setDescription('Minutes').setRequired(true))
+        .addStringOption(o => o.setName('reason').setDescription('Reason for timeout')),
 
     new SlashCommandBuilder()
         .setName('untimeout')
-        .setDescription('mute wegmachen')
-        .addUserOption(o => o.setName('user').setDescription('wer darf wieder reden').setRequired(true)),
+        .setDescription('Removes timeout from a user')
+        .addUserOption(o => o.setName('user').setDescription('User to unmute').setRequired(true)),
 
     new SlashCommandBuilder()
         .setName('warn')
-        .setDescription('drückt dem user ein warn rein')
-        .addUserOption(o => o.setName('user').setDescription('wer kriegts ab').setRequired(true))
-        .addStringOption(o => o.setName('reason').setDescription('grund').setRequired(true)),
+        .setDescription('Warns a user')
+        .addUserOption(o => o.setName('user').setDescription('User to warn').setRequired(true))
+        .addStringOption(o => o.setName('reason').setDescription('Reason for warn').setRequired(true)),
 
     new SlashCommandBuilder()
         .setName('warns')
-        .setDescription('zeigt warns von jemanden')
-        .addUserOption(o => o.setName('user').setDescription('wer').setRequired(true)),
+        .setDescription('Shows warnings of a user')
+        .addUserOption(o => o.setName('user').setDescription('User').setRequired(true)),
 
     new SlashCommandBuilder()
         .setName('clear')
-        .setDescription('nachrichten nuken')
-        .addIntegerOption(o => o.setName('num').setDescription('wieviele (1-100)').setRequired(true)),
+        .setDescription('Purges chat messages')
+        .addIntegerOption(o => o.setName('num').setDescription('Amount (1-100)').setRequired(true)),
 ].map(c => c.toJSON());
 
 const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
@@ -70,9 +70,9 @@ const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
 bot.once('ready', async () => {
     try {
         await rest.put(Routes.applicationCommands(process.env.CLIENT_ID), { body: cmds });
-        console.log(`>>> ${bot.user.tag} läuft ready!`);
+        console.log(`>>> ${bot.user.tag} is online and ready!`);
     } catch (e) {
-        console.error('cmd reg fehler:', e);
+        console.error('cmd reg error:', e);
     }
 });
 
@@ -95,73 +95,73 @@ bot.on('interactionCreate', async interaction => {
     const { commandName, options, guild, member } = interaction;
 
     if (!member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
-        return interaction.reply({ content: 'keine rechte bro.', ephemeral: true });
+        return interaction.reply({ content: 'You do not have permission to use this command.', ephemeral: true });
     }
 
     if (commandName === 'kick') {
         const target = options.getMember('user');
-        const reason = options.getString('reason') || 'kein grund';
-        if (!target?.kickable) return interaction.reply({ content: 'kann den net kicken (rolle höher?)', ephemeral: true });
+        const reason = options.getString('reason') || 'No reason provided';
+        if (!target?.kickable) return interaction.reply({ content: 'Cannot kick this user. (Role might be higher)', ephemeral: true });
         
         await target.kick(reason);
-        await sendToLogs(guild, '👢 User Gekickt', [
+        await sendToLogs(guild, '👢 User Kicked', [
             { name: 'User', value: `${target.user.tag}`, inline: true },
             { name: 'Mod', value: interaction.user.tag, inline: true },
-            { name: 'Grund', value: reason }
+            { name: 'Reason', value: reason }
         ]);
-        return interaction.reply({ content: `**${target.user.tag}** gekickt.` });
+        return interaction.reply({ content: `**${target.user.tag}** has been kicked.` });
     }
 
     if (commandName === 'ban') {
         const target = options.getMember('user');
-        const reason = options.getString('reason') || 'kein grund';
-        if (!target?.bannable) return interaction.reply({ content: 'geht net zu bannen.', ephemeral: true });
+        const reason = options.getString('reason') || 'No reason provided';
+        if (!target?.bannable) return interaction.reply({ content: 'Cannot ban this user.', ephemeral: true });
 
         await target.ban({ reason });
-        await sendToLogs(guild, '🔨 User Gebannt', [
+        await sendToLogs(guild, '🔨 User Banned', [
             { name: 'User', value: `${target.user.tag}`, inline: true },
             { name: 'Mod', value: interaction.user.tag, inline: true },
-            { name: 'Grund', value: reason }
+            { name: 'Reason', value: reason }
         ]);
-        return interaction.reply({ content: `**${target.user.tag}** gebannt.` });
+        return interaction.reply({ content: `**${target.user.tag}** has been banned.` });
     }
 
     if (commandName === 'unban') {
         const id = options.getString('id');
         try {
             await guild.members.unban(id);
-            await sendToLogs(guild, '🔓 User Entbannt', [
+            await sendToLogs(guild, '🔓 User Unbanned', [
                 { name: 'ID', value: id, inline: true },
                 { name: 'Mod', value: interaction.user.tag, inline: true }
             ]);
-            return interaction.reply({ content: `id \`${id}\` entbannt.` });
+            return interaction.reply({ content: `ID \`${id}\` has been unbanned.` });
         } catch {
-            return interaction.reply({ content: 'id falsch oder net gebannt', ephemeral: true });
+            return interaction.reply({ content: 'Invalid ID or user is not banned.', ephemeral: true });
         }
     }
 
     if (commandName === 'timeout') {
         const target = options.getMember('user');
         const minutes = options.getInteger('min');
-        const reason = options.getString('reason') || 'kein grund';
+        const reason = options.getString('reason') || 'No reason provided';
 
-        if (!target?.moderatable) return interaction.reply({ content: 'kann den net muten', ephemeral: true });
+        if (!target?.moderatable) return interaction.reply({ content: 'Cannot timeout this user.', ephemeral: true });
         
         await target.timeout(minutes * 60 * 1000, reason);
         await sendToLogs(guild, '⏳ Timeout', [
             { name: 'User', value: target.user.tag, inline: true },
-            { name: 'Dauer', value: `${minutes} min`, inline: true },
-            { name: 'Grund', value: reason }
+            { name: 'Duration', value: `${minutes} min`, inline: true },
+            { name: 'Reason', value: reason }
         ]);
-        return interaction.reply({ content: `${target.user.tag} für ${minutes}m im timeout.` });
+        return interaction.reply({ content: `${target.user.tag} has been timed out for ${minutes}m.` });
     }
 
     if (commandName === 'untimeout') {
         const target = options.getMember('user');
-        if (!target?.moderatable) return interaction.reply({ content: 'geht net', ephemeral: true });
+        if (!target?.moderatable) return interaction.reply({ content: 'Cannot remove timeout.', ephemeral: true });
 
         await target.timeout(null);
-        return interaction.reply({ content: `timeout weg für ${target.user.tag}.` });
+        return interaction.reply({ content: `Timeout removed for ${target.user.tag}.` });
     }
 
     if (commandName === 'warn') {
@@ -169,36 +169,37 @@ bot.on('interactionCreate', async interaction => {
         const reason = options.getString('reason');
 
         if (!db[target.id]) db[target.id] = [];
-        db[target.id].push({ reason, mod: interaction.user.tag, date: new Date().toLocaleDateString('de') });
+        db[target.id].push({ reason, mod: interaction.user.tag, date: new Date().toLocaleDateString('en-US') });
         syncDb();
 
-        await sendToLogs(guild, '⚠️ Warn', [
+        await sendToLogs(guild, '⚠️ Warning Issued', [
             { name: 'User', value: target.tag, inline: true },
             { name: 'Mod', value: interaction.user.tag, inline: true },
-            { name: 'Grund', value: reason },
-            { name: 'Warns total', value: `${db[target.id].length}` }
+            { name: 'Reason', value: reason },
+            { name: 'Total Warns', value: `${db[target.id].length}` }
         ]);
-        return interaction.reply({ content: `warn raus an **${target.tag}** (${db[target.id].length}. warn).` });
+        return interaction.reply({ content: `Warning sent to **${target.tag}** (Warn #${db[target.id].length}).` });
     }
 
     if (commandName === 'warns') {
         const target = options.getUser('user');
         const list = db[target.id] || [];
 
-        if (list.length === 0) return interaction.reply({ content: 'der hat noch 0 warns' });
+        if (list.length === 0) return interaction.reply({ content: 'This user has 0 warnings.' });
 
-        const str = list.map((w, idx) => `${idx + 1}. [${w.date}] von ${w.mod}: ${w.reason}`).join('\n');
-        return interaction.reply({ content: `**Warns für ${target.tag}:**\n${str}` });
+        const str = list.map((w, idx) => `${idx + 1}. [${w.date}] by ${w.mod}: ${w.reason}`).join('\n');
+        return interaction.reply({ content: `**Warnings for ${target.tag}:**\n${str}` });
     }
 
     if (commandName === 'clear') {
         const num = options.getInteger('num');
-        if (num < 1 || num > 100) return interaction.reply({ content: 'musst 1-100 eingeben', ephemeral: true });
+        if (num < 1 || num > 100) return interaction.reply({ content: 'Please enter a number between 1 and 100.', ephemeral: true });
 
         await interaction.channel.bulkDelete(num, true).catch(() => {});
-        return interaction.reply({ content: `${num} nachrichten gelöscht.`, ephemeral: true });
+        return interaction.reply({ content: `Successfully deleted ${num} messages.`, ephemeral: true });
     }
 });
 
 bot.login(process.env.DISCORD_TOKEN);
 
+ //This is Java Script 
